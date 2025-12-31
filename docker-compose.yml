@@ -1,0 +1,20 @@
+services:
+  app:
+    # Uses the Dockerfile in the current directory to build the image
+    build: .
+
+    # Name of the Docker image to be created
+    image: sender
+
+    container_name: sender
+
+    # Maps the host's port 8080 to the container's Apache port 80
+    ports:
+      - "8080:80"
+
+    # Mounts your local root directory to the Apache web root in the container
+    volumes:
+      - ./:/var/www/html
+
+    # Restart policy
+    restart: no

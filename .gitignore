@@ -1,0 +1,15 @@
+config/*
+!config/.gitkeep
+!config/sample.yaml
+
+plugin/*
+!plugin/.gitkeep
+!plugin/AuthSample.php
+
+template/*
+!template/.gitkeep
+!template/default.html
+
+/vendor/
+.DS_Store
+.phpunit.result.cache

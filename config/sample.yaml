@@ -1,0 +1,23 @@
+# ID of the notification by which it can be requested
+name: sample_notification
+# Sample configuration file for the notification sender service.
+# You can copy this file to create your own configuration file.
+sender:
+  name: "Notification Service" # optional
+  email: "some@email.com"
+recipients:
+  -
+    name: "John Doe" # optional
+    email: "john@doe.com"
+time-format: "H:i:s" # optional
+date-format: "Y-m-d" # optional
+# In subject and body you can use and HTML tags and placeholders:
+# {{TIME}} - current date and time
+# {{DATE}} - current date
+# {{CUSTOM}} - custom string passed by url parameter 'custom'
+subject: "An event occurred on {{DATE}} at {{TIME}}"
+header: "Some email header"
+body: "At {{TIME}} something happened."
+
+# Template name located in the './template' directory
+template: "default.html" # optional
