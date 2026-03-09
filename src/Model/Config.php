@@ -3,11 +3,8 @@
 namespace App\Model;
 
 use App\Model\Config\Notification as NotificationConfig;
-use App\Model\Config\Factory as ConfigFactory;
-use InvalidArgumentException;
-
-const SAMPLE_CONFIG_FILENAME = 'sample.yaml';
-const CONFIG_DIR = __DIR__ . '/../../config/';
+use App\Model\Config\Loader;
+use RuntimeException;
 
 /**
  * Represents the configuration for all notifications, loaded from a directory.
@@ -15,27 +12,22 @@ const CONFIG_DIR = __DIR__ . '/../../config/';
 class Config
 {
     /** @var NotificationConfig[] */
-    private array $notificationConfigs = [];
+    private array $notificationConfigs;
 
     public function __construct(
-        ConfigFactory $configFactory,
-        FileSystem $fileSystem
+        private readonly Loader $loader,
     ) {
-        foreach ($fileSystem->listDirFiles(CONFIG_DIR) as $fileName) {
-            if (
-                $fileName !== SAMPLE_CONFIG_FILENAME &&
-                in_array(pathinfo($fileName, PATHINFO_EXTENSION), ['yaml', 'yml'])
-            ) {
-                $this->notificationConfigs[] = $configFactory->createConfig(CONFIG_DIR . $fileName);
-            }
-        }
+        // Convert generator to array once
+        $this->notificationConfigs = iterator_to_array($this->loader->createConfigurations());
     }
 
     public function getNotificationConfig(string $name): NotificationConfig
     {
         $config = $this->getNotificationConfigIfExists($name);
         if ($config === null) {
-            throw new InvalidArgumentException("Notification config \"$name\" does not exist.");
+            throw new RuntimeException(
+                "No notification matching \"$name\" found. Available notifications: " . (string) $this
+            );
         }
 
         return $config;
@@ -46,10 +38,19 @@ class Config
         return $this->getNotificationConfigIfExists($name) !== null;
     }
 
+    public function __toString(): string
+    {
+        $configNames = array_map(
+            fn(NotificationConfig $config) => $config->getName(),
+            $this->notificationConfigs
+        );
+        return implode(', ', $configNames);
+    }
+
     private function getNotificationConfigIfExists(string $name): NotificationConfig | null
     {
         foreach ($this->notificationConfigs as $config) {
-            if ($config->name === $name) {
+            if ($config->getName() === $name) {
                 return $config;
             }
         }

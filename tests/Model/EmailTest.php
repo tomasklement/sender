@@ -4,63 +4,102 @@ namespace Tests\Model;
 
 use PHPUnit\Framework\TestCase;
 use App\Model\Email;
-use App\Model\Contact;
+use App\Model\Email\MimeHeaderEncoder;
 use App\Model\Notification;
-use App\Interface\SenderInterface;
+use App\Model\Contact;
+use App\Model\Email\Sender\SenderInterface;
 
 class EmailTest extends TestCase
 {
-    public function testSendingEmail(): void
+    private Contact $sender;
+    private MimeHeaderEncoder $mimeHeaderEncoder;
+    /** @var Contact[] */
+    private array $recipients;
+
+    protected function setUp(): void
     {
-        $mockSender = $this->createMock(SenderInterface::class);
-        $calls = [];
-        $mockSender->expects($this->exactly(1))
-            ->method('send')
-            ->willReturnCallback(function (...$args) use (&$calls) {
-                $calls[] = $args;
-                return true;
-            });
-
-        $email = new Email($mockSender);
-        $notification = $this->createNotification();
-        $sendResult = $email->send($notification);
-
-        $this->assertCount(1, $calls);
-
-        $callArguments = $calls[0];
-
-        $expectedHeaders = "MIME-Version: 1.0\r\n" .
-            "Content-Type: text/html; charset=UTF-8\r\n" .
-            "From: {$notification->sender->name} <{$notification->sender->email}>\r\n" .
-            "To: {$notification->recipients[0]->name} <{$notification->recipients[0]->email}>\r\n" .
-            'Content-Transfer-Encoding: 8bit';
-
-        $this->assertEquals($notification->recipients[0], $callArguments[0]);
-        $this->assertEquals($notification->subject, $callArguments[1]);
-        $this->assertEquals($notification->message, $callArguments[2]);
-        $this->assertEquals($expectedHeaders, $callArguments[3]);
-
-        $this->assertEquals(1, $sendResult->successCount);
-        $this->assertEquals(1, $sendResult->allCount);
+        $this->sender     = Contact::fromPlainData(['email' => 'sender@example.com', 'name' => 'Běta']);
+        $this->recipients = [
+            Contact::fromPlainData(['email' => 'recipient1@example.com', 'name' => 'Šárka']),
+            Contact::fromPlainData(['email' => 'recipient2@example.com'])
+        ];
+        $this->mimeHeaderEncoder = new MimeHeaderEncoder();
     }
 
-    private function createNotification(): Notification
+    public function testSendOneRecipientSuccess(): void
     {
-        $sender = Contact::fromPlainData([
-            'email' => 'john.doe@example.com',
-            'name' => 'John Doe'
-        ]);
-
-        $recipient = Contact::fromPlainData([
-            'email' => 'jane.doe@example.com',
-            'name' => 'Jane Doe'
-        ]);
-
-        return new Notification(
-            sender: $sender,
-            recipients: [$recipient],
-            subject: 'Test Subject',
-            message: 'This is a test message.'
+        $notification = new Notification(
+            sender: $this->sender,
+            recipients: [$this->recipients[0]],
+            subject: 'Předmět',
+            message: 'Zpráva'
         );
+
+        $headers = "MIME-Version: 1.0\r\n" .
+            "Content-Type: text/html; charset=UTF-8\r\n" .
+            'From: ' . $this->mimeHeaderEncoder->encode($this->sender->name ?? '') .
+                " <{$this->sender->email}>\r\n" .
+            'To: ' . $this->mimeHeaderEncoder->encode($this->recipients[0]->name ?? '') .
+                " <{$this->recipients[0]->email}>\r\n" .
+            "Content-Transfer-Encoding: 8bit";
+
+        $senderMock = $this->createMock(SenderInterface::class);
+        $senderMock->expects($this->once())
+            ->method('send')
+            ->with(
+                (string) $this->recipients[0],
+                $this->mimeHeaderEncoder->encode((string) $notification->subject),
+                (string) $notification->message,
+                $headers
+            )
+            ->willReturn(true);
+
+        $email = new Email($senderMock, new MimeHeaderEncoder());
+        $result = $email->send($notification);
+
+        $this->assertSame(1, $result->successCount);
+        $this->assertSame(1, $result->allCount);
+    }
+
+    public function testSendMoreRecipientsSuccess(): void
+    {
+        $notification = new Notification(
+            sender: $this->sender,
+            recipients: $this->recipients,
+            subject: 'Předmět',
+            message: 'Zpráva'
+        );
+
+        $senderMock = $this->createMock(SenderInterface::class);
+        $senderMock->expects($this->exactly(2))
+            ->method('send')
+            ->willReturn(true);
+
+        $email = new Email($senderMock, new MimeHeaderEncoder());
+        $result = $email->send($notification);
+
+        $this->assertSame(2, $result->successCount);
+        $this->assertSame(2, $result->allCount);
+    }
+
+    public function testSendMoreRecipientsPartialFail(): void
+    {
+        $notification = new Notification(
+            sender: $this->sender,
+            recipients: $this->recipients,
+            subject: 'Předmět',
+            message: 'Zpráva'
+        );
+
+        $senderMock = $this->createMock(SenderInterface::class);
+        $senderMock->expects($this->exactly(2))
+            ->method('send')
+            ->willReturnOnConsecutiveCalls(true, false);
+
+        $email = new Email($senderMock, new MimeHeaderEncoder());
+        $result = $email->send($notification);
+
+        $this->assertSame(1, $result->successCount);
+        $this->assertSame(2, $result->allCount);
     }
 }

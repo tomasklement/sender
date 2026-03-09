@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Enum;
+namespace App\Model\QueryString\Enum;
 
 enum CoreUrlParam: string
 {

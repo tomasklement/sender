@@ -4,27 +4,38 @@ namespace Tests\Model;
 
 use PHPUnit\Framework\TestCase;
 use App\Model\Contact;
+use InvalidArgumentException;
 
 class ContactTest extends TestCase
 {
-    public function testContactCreation(): void
+    public function testFromPlainDataWithEmailOnly(): void
     {
-        $contact = Contact::fromPlainData([
-            'email' => 'test@example.com',
-            'name' => 'Test User'
-        ]);
+        $contact = Contact::fromPlainData(['email' => 'john@example.com']);
 
-        $this->assertEquals('test@example.com', $contact->email);
-        $this->assertEquals('Test User', $contact->name);
-        $this->assertEquals('test@example.com', (string) $contact);
+        $this->assertSame('john@example.com', $contact->email);
+        $this->assertNull($contact->name);
     }
 
-    public function testContactCreationInvalidEmail(): void
+    public function testFromPlainDataWithName(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $contact = Contact::fromPlainData([
-            'email' => 'invalid-email',
-            'name' => 'Test User'
-        ]);
+        $contact = Contact::fromPlainData(['email' => 'john@example.com', 'name' => 'John']);
+
+        $this->assertSame('john@example.com', $contact->email);
+        $this->assertSame('John', $contact->name);
+    }
+
+    public function testFromPlainDataThrowsOnInvalidEmail(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/Invalid email address/');
+
+        Contact::fromPlainData(['email' => 'not-an-email']);
+    }
+
+    public function testToStringReturnsEmail(): void
+    {
+        $contact = Contact::fromPlainData(['email' => 'john@example.com', 'name' => 'John']);
+
+        $this->assertSame('john@example.com', (string) $contact);
     }
 }

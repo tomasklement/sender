@@ -2,14 +2,14 @@
 
 namespace App\Model;
 
+use App\Exception\InvalidCallException;
 use App\Interface\AuthenticatorInterface;
 use RuntimeException;
 
 class Authentication
 {
     public function __construct(
-        private readonly string $authPluginPath,
-        private readonly Runtime $runtime,
+        private readonly AppConfig $appConfig,
         private readonly QueryString $queryString,
     ) {
     }
@@ -17,18 +17,19 @@ class Authentication
     public function authenticate(): void
     {
         if (!$this->getAuthPlugin()->authenticate()) {
-            $this->runtime->exit(403, 'Forbidden');
+            throw new InvalidCallException('Forbidden', 403);
         }
     }
 
     private function getAuthPlugin(): AuthenticatorInterface
     {
-        if (!file_exists($this->authPluginPath)) {
+        $authPluginPath = $this->appConfig->getAuthPluginPath();
+
+        if (!file_exists($authPluginPath)) {
             throw new RuntimeException('Authentication plugin not found. Please implement "plugin/Auth.php" file');
         }
 
-        $instantiateAuthPlugin = require_once $this->authPluginPath;
-
+        $instantiateAuthPlugin = require_once $authPluginPath;
         if (!is_callable($instantiateAuthPlugin)) {
             throw new RuntimeException(
                 'Authentication plugin must return a callable that instantiates the plugin'

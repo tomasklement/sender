@@ -2,13 +2,14 @@
 
 namespace App\Model;
 
-use App\Model\Config\NotificationConfig;
-use App\Model\Template\Text as TextTemplate;
-use Respect\Validation\Validator as v;
 use Stringable;
+use InvalidArgumentException;
 
 class Notification
 {
+    /**
+     * @param array<mixed> $recipients
+     */
     public function __construct(
         public readonly Contact $sender,
         /** @var Contact[] */
@@ -16,7 +17,8 @@ class Notification
         public readonly string|Stringable $subject,
         public readonly string|Stringable $message,
     ) {
-        v::notEmpty()->assert($recipients);
-        v::arrayType()->each(v::instance(Contact::class))->assert($recipients);
+        if (count($recipients) === 0) {
+            throw new InvalidArgumentException('Notification must have at least one recipient.');
+        }
     }
 }

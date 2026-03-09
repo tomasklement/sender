@@ -1,57 +1,43 @@
 <?php
 
-/**
- * @phpstan-type NotificationConfigData array{
- *   name: string,
- *   sender: array{email: string, name?: string|null},
- *   recipients: array<array{email: string, name?: string|null}>,
- *   header: string,
- *   body: string,
- *   subject: string,
- *   time-format?: string,
- *   date-format?: string,
- *   template?: string
- * }
- */
-
 namespace App\Model\Config;
 
-use Symfony\Component\Yaml\Yaml;
-use Symfony\Component\Yaml\Exception\ParseException;
 use Respect\Validation\Validator as v;
-use Respect\Validation\Exceptions\NestedValidationException;
 use App\Model\Contact;
-use App\Model\FileSystem;
-use RuntimeException;
+use App\Model\Config\Notification\DateTimeFormatInterface;
+use App\Model\Config\Notification\MessageConfigInterface;
+use App\Model\Config\Notification\SubjectConfigInterface;
 
-const DEFAULT_TEMPLATE_NAME = 'default.html';
-const DEFAULT_TIME_FORMAT = 'H:i:s';
-const DEFAULT_DATE_FORMAT = 'Y-m-d';
-
-/**
- * Represents the configuration for a notification, loaded from a YAML file.
- */
-class Notification
+class Notification implements DateTimeFormatInterface, MessageConfigInterface, SubjectConfigInterface
 {
-    public readonly string $name;
-    public readonly Contact $sender;
+    private readonly string $name;
+    private readonly Contact $sender;
     /** @var Contact[] */
-    public readonly array $recipients;
-    public readonly string $subject;
-    public readonly string $header;
-    public readonly string $body;
-    public readonly string $timeFormat;
-    public readonly string $dateFormat;
-    public readonly string $template;
+    private readonly array $recipients;
+    private readonly string $subject;
+    private readonly string $header;
+    private readonly string $body;
+    private readonly string $timeFormat;
+    private readonly string $dateFormat;
+    private readonly string $template;
 
-    private FileSystem $fileSystem;
+    /** @param array<mixed> $config */
+    public static function fromData(array $config): self
+    {
+        return new self(array_merge(
+            [
+                'time-format' => 'H:i:s',
+                'date-format' => 'Y-m-d',
+                'template' => 'default.html',
+            ],
+            $config
+        ));
+    }
 
-    public function __construct(
-        string $filePath,
-        FileSystem $fileSystem
-    ) {
-        $this->fileSystem = $fileSystem;
-        $config = $this->loadAndParseFile($filePath);
+    /** @param array<mixed> $config */
+    private function __construct(array $config)
+    {
+        $this->validateConfig($config);
 
         $this->name = $config['name'];
         $this->sender = Contact::fromPlainData($config['sender']);
@@ -62,52 +48,59 @@ class Notification
         $this->subject = $config['subject'];
         $this->header = $config['header'];
         $this->body = $config['body'];
-        $this->timeFormat = $config['time-format'] ?? DEFAULT_TIME_FORMAT;
-        $this->dateFormat = $config['date-format'] ?? DEFAULT_DATE_FORMAT;
-        $this->template = $config['template'] ?? DEFAULT_TEMPLATE_NAME;
+        $this->timeFormat = $config['time-format'];
+        $this->dateFormat = $config['date-format'];
+        $this->template = $config['template'];
     }
 
-    /**
-     * @return array{
-     *   name: string,
-     *   sender: array{email: string, name?: string|null},
-     *   recipients: array<array{email: string, name?: string|null}>,
-     *   header: string,
-     *   body: string,
-     *   subject: string,
-     *   time-format?: string,
-     *   date-format?: string,
-     *   template?: string
-     * }
-     */
-    private function loadAndParseFile(string $filePath): array
+    public function getName(): string
     {
-        $fileContents = $this->fileSystem->getFileContents($filePath);
+        return $this->name;
+    }
 
-        try {
-            $config = Yaml::parse($fileContents);
-        } catch (ParseException $e) {
-            throw new RuntimeException(
-                'Parsing error of "' . $filePath . '": ' . $e->getMessage(),
-                0,
-                $e
-            );
-        }
+    public function getSender(): Contact
+    {
+        return $this->sender;
+    }
 
-        try {
-            $this->validateConfig($config);
-        } catch (NestedValidationException $e) {
-            throw new RuntimeException(
-                'Validation of "' . $filePath . '": ' . $e->getFullMessage(),
-                0,
-                $e
-            );
-        }
+    /** @return Contact[] */
+    public function getRecipients(): array
+    {
+        return $this->recipients;
+    }
 
-        return $config;
+    public function getHeader(): string
+    {
+        return $this->header;
+    }
+
+    public function getBody(): string
+    {
+        return $this->body;
+    }
+
+    public function getTemplate(): string
+    {
+        return $this->template;
+    }
+
+    public function getDateFormat(): string
+    {
+        return $this->dateFormat;
+    }
+
+    public function getTimeFormat(): string
+    {
+        return $this->timeFormat;
+    }
+
+    public function getSubject(): string
+    {
+        return $this->subject;
     }
 
     /**
+     * @param array<mixed> $config
      * @phpstan-assert array{
      *   name: string,
      *   sender: array{email: string, name?: string|null},
@@ -115,17 +108,15 @@ class Notification
      *   header: string,
      *   body: string,
      *   subject: string,
-     *   time-format?: string,
-     *   date-format?: string,
-     *   template?: string
+     *   time-format: string,
+     *   date-format: string,
+     *   template: string
      * } $config
      */
-    private function validateConfig(mixed $config): void
+    private function validateConfig(array $config): void
     {
         $contactValidator = v::key('email', v::email())
             ->key('name', v::stringType()->notEmpty(), false);
-
-        v::arrayType()->assert($config);
 
         v::key('name', v::stringType()->notEmpty())
             ->key('sender', $contactValidator)

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Interface;
+namespace App\Model\Email\Sender;
 
 interface SenderInterface
 {

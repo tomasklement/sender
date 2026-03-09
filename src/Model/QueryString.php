@@ -2,21 +2,23 @@
 
 namespace App\Model;
 
-use App\Enum\CoreUrlParam;
+use App\Exception\InvalidCallException;
+use App\Model\QueryString\Enum\CoreUrlParam;
 
 class QueryString
 {
-    /** @var string[] */
+    /** @var array<string, string> */
     private array $queryStringParams;
 
     /**
-     * @param mixed[] $queryStringParams
+     * @param array<mixed> $queryStringParams
      */
     public function __construct(
         array $queryStringParams,
-        private Runtime $runtime,
     ) {
-        $this->queryStringParams = array_filter($queryStringParams, fn($value) => is_string($value));
+        /** @var array<string, string> $filtered */
+        $filtered = array_filter($queryStringParams, fn($value) => is_string($value));
+        $this->queryStringParams = $filtered;
     }
 
     public function getNotificationName(): string
@@ -29,13 +31,13 @@ class QueryString
         return $this->getParamByName(CoreUrlParam::Password->value);
     }
 
-    /** @return string[] */
+    /** @return array<string, string> */
     public function getAdditionalParams(): array
     {
         $params = [];
         foreach ($this->queryStringParams as $paramName => $paramValue) {
             if (!in_array($paramName, $this->getFixedParamNames(), true)) {
-                $params[$paramName] = $paramValue;
+                $params[$paramName] = (string) $paramValue;
             }
         }
 
@@ -47,7 +49,7 @@ class QueryString
         $paramValue = $this->queryStringParams[$param] ?? '';
 
         if (empty($paramValue)) {
-            $this->runtime->exit(400, "Missing required URL parameter: \"{$param}\"");
+            throw new InvalidCallException("Missing required URL parameter: \"{$param}\"", 400);
         }
 
         return $paramValue;

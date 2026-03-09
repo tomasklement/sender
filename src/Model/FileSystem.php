@@ -2,32 +2,43 @@
 
 namespace App\Model;
 
-use RuntimeException;
+use App\Model\Filesystem\FileSystemInterface;
+use App\Model\Filesystem\PathException;
 use DirectoryIterator;
 
-class FileSystem
+class FileSystem implements FileSystemInterface
 {
-    public function getFileContents(string $path): string
+    public function getFileContents(string $filePath): string
     {
-        if (!file_exists($path)) {
-            throw new RuntimeException('File not found: ' . $path);
+        if (!file_exists($filePath)) {
+            throw new PathException('File not found', $filePath);
         }
 
-        $content = file_get_contents($path);
+        $content = file_get_contents($filePath);
 
         if ($content === false) {
-            throw new RuntimeException('Failed to read file: ' . $path);
+            throw new PathException('Failed to read file', $filePath);
         }
 
         return $content;
     }
 
-    /**
-     * @return string[] Array of readable file names in the directory
-     */
-    public function listDirFiles(string $dirPath): array
+    public function fileExistsAndIsReadable(string $filePath): bool
     {
-        $fileNames = [];
+        return is_file($filePath) && is_readable($filePath);
+    }
+
+    public function directoryExistsAndIsReadable(string $dirPath): bool
+    {
+        return is_dir($dirPath) && is_readable($dirPath);
+    }
+
+    /**
+     * @return string[] Array of readable files paths in the directory
+     */
+    public function listReadableFiles(string $dirPath): array
+    {
+        $filePaths = [];
 
         $directoryIterator = new DirectoryIterator($dirPath);
 
@@ -37,10 +48,10 @@ class FileSystem
                 $fileinfo->isFile() &&
                 $fileinfo->isReadable()
             ) {
-                $fileNames[] = $fileinfo->getFilename();
+                $filePaths[] = $fileinfo->getPathname();
             }
         }
 
-        return $fileNames;
+        return $filePaths;
     }
 }

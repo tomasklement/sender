@@ -13,7 +13,7 @@ class Contact implements Stringable
         public readonly ?string $name = null,
     ) {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException("Invalid email address: \"$email\"");
+            throw new InvalidArgumentException("Invalid email address: \"$email\".");
         }
     }
 

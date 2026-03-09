@@ -2,7 +2,7 @@
 
 namespace App\Model\Email;
 
-use App\Interface\SenderInterface;
+use App\Model\Email\Sender\SenderInterface;
 
 class Sender implements SenderInterface
 {

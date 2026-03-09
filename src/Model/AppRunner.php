@@ -2,36 +2,34 @@
 
 namespace App\Model;
 
+use App\Exception\InvalidCallException;
 use App\Model\Notification\Factory as NotificationFactory;
 
 class AppRunner
 {
     public function __construct(
+        private readonly Authentication $auth,
         private readonly Config $config,
         private readonly QueryString $queryString,
-        private readonly Runtime $runtime,
-        private readonly Authentication $auth,
         private readonly NotificationFactory $notificationFactory,
-        private readonly Email $email,
+        private readonly Email $email
     ) {
     }
 
-    public function run(): void
+    public function run(): string
     {
-        $this->auth->authenticate();
+        try {
+            $this->auth->authenticate();
 
-        $notificationName = $this->queryString->getNotificationName();
+            $notificationName   = $this->queryString->getNotificationName();
+            $notificationConfig = $this->config->getNotificationConfig($notificationName);
+            $notification       = $this->notificationFactory->create($notificationConfig);
+            $sendResult         = $this->email->send($notification);
 
-        if (!$this->config->hasNotificationConfig($notificationName)) {
-            $this->runtime->exit(400, 'No matching notification type found');
+            return $sendResult;
+        } catch (InvalidCallException $e) {
+            http_response_code($e->getCode());
+            return $e->getMessage();
         }
-
-        $notificationConfig = $this->config->getNotificationConfig($notificationName);
-
-        $notification = $this->notificationFactory->create($notificationConfig);
-
-        $sendResult = $this->email->send($notification);
-
-        echo($sendResult);
     }
 }

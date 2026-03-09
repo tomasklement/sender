@@ -7,15 +7,45 @@ use App\Model\SendResult;
 
 class SendResultTest extends TestCase
 {
-    public function testSendResult(): void
+    public function testGetResultTypeSuccess(): void
     {
-        $sendResult = SendResult::create(5, 10);
-        $this->assertEquals('partial, 5/10 sent', (string) $sendResult);
+        $result = SendResult::create(3, 3);
+        $this->assertSame(SendResult::SUCCESS, $result->getResultType());
+    }
 
-        $sendResult = SendResult::create(0, 10);
-        $this->assertEquals('failure, 0/10 sent', (string) $sendResult);
+    public function testGetResultTypePartial(): void
+    {
+        $result = SendResult::create(1, 3);
+        $this->assertSame(SendResult::PARTIAL, $result->getResultType());
+    }
 
-        $sendResult = SendResult::create(10, 10);
-        $this->assertEquals('success, 10/10 sent', (string) $sendResult);
+    public function testGetResultTypeFailure(): void
+    {
+        $result = SendResult::create(0, 3);
+        $this->assertSame(SendResult::FAILURE, $result->getResultType());
+    }
+
+    public function testGetResultHttpCodeSuccess(): void
+    {
+        $result = SendResult::create(3, 3);
+        $this->assertSame('200', $result->getResultHttpCode());
+    }
+
+    public function testGetResultHttpCodePartial(): void
+    {
+        $result = SendResult::create(1, 3);
+        $this->assertSame('200', $result->getResultHttpCode());
+    }
+
+    public function testGetResultHttpCodeFailure(): void
+    {
+        $result = SendResult::create(0, 3);
+        $this->assertSame('500', $result->getResultHttpCode());
+    }
+
+    public function testToString(): void
+    {
+        $result = SendResult::create(2, 3);
+        $this->assertSame('partial, 2/3 sent', (string) $result);
     }
 }
