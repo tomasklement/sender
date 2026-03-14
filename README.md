@@ -1,0 +1,131 @@
+# Sender
+
+A lightweight PHP application that sends preconfigured HTML emails triggered by an HTTP request. Designed to be called from home automation systems, scripts, or any tool capable of making an HTTP GET request.
+
+## How it works
+
+Each notification is defined by a YAML config file. Calling the endpoint with the notification name and a password triggers the corresponding email to be sent.
+
+```
+GET http://localhost:8080/?n=motion_detected&p=your_password
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `n` | Notification name (matches the `name` field in the YAML config) |
+| `p` | Password (validated by the auth plugin) |
+
+Any additional query parameters are available as `{{CUSTOM}}` placeholders in the email content.
+
+## Setup
+
+### 1. Start the container
+
+```bash
+docker compose up -d
+```
+
+The app is served on `http://localhost:8080`.
+
+### 2. Create the auth plugin
+
+Copy the sample and edit it with your password logic:
+
+```bash
+cp plugin/AuthSample.php plugin/Auth.php
+```
+
+The plugin must return a callable that instantiates an `AuthenticatorInterface`:
+
+```php
+return function (QueryString $queryString): AuthenticatorInterface {
+    return new Auth($queryString);
+};
+```
+
+### 3. Create notification configs
+
+Copy the sample config and fill in the details:
+
+```bash
+cp config/sample.yaml config/my_notification.yaml
+```
+
+```yaml
+name: motion_detected
+sender:
+  name: "Notification Service"
+  email: "noreply@example.com"
+recipients:
+  - email: "you@example.com"
+    name: "Your Name"       # optional
+subject: "Motion detected at {{DATE}} {{TIME}}"
+header: "Motion Detected"
+body: "At {{TIME}} the camera detected motion."
+time-format: "H:i:s"        # optional, default: H:i:s
+date-format: "Y-m-d"        # optional, default: Y-m-d
+template: "default.html"    # optional, default: default.html
+```
+
+### 4. Trigger a notification
+
+```
+GET http://localhost:8080/?n=motion_detected&p=your_password
+```
+
+## Placeholders
+
+Use these in `subject`, `header`, and `body` fields:
+
+| Placeholder | Value |
+|-------------|-------|
+| `{{DATE}}` | Current date (formatted by `date-format`) |
+| `{{TIME}}` | Current time (formatted by `time-format`) |
+| `{{CUSTOM}}` | Value of the `custom` URL query parameter |
+
+Any query parameter beyond `n` and `p` is accessible as `{{PARAMETER_NAME}}` (uppercased).
+
+## Email templates
+
+HTML templates live in the `template/` directory. The default template wraps `{{HEADER}}` and `{{BODY}}` in a simple centered layout. Add your own `.html` files there and reference them by filename in the config.
+
+## Directory structure
+
+```
+config/         Notification YAML configs (one file = one notification)
+plugin/         Auth.php — authentication plugin (you create this)
+template/       HTML email templates
+public/         Web root (index.php entry point)
+src/            Application source code
+tests/          PHPUnit tests
+```
+
+## Development
+
+**Connect to the container:**
+```bash
+docker exec -it sender /bin/bash
+```
+
+**Run tests:**
+```bash
+composer test
+composer test tests/Model/Config/LoaderTest.php
+composer test -- --filter=testGetNotificationConfigSuccess
+```
+
+**Static analysis:**
+```bash
+composer stan
+```
+
+**Code style:**
+```bash
+composer cs    # check
+composer cbf   # fix
+```
+
+## Requirements
+
+- Docker
+- A mail server accessible from the container (for production use)
