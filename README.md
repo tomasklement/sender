@@ -71,6 +71,7 @@ header: "Motion Detected"
 body: "At {{TIME}} the camera detected motion."
 time-format: "H:i:s"        # optional, default: H:i:s
 date-format: "Y-m-d"        # optional, default: Y-m-d
+timezone: "Europe/Prague"   # optional, default: UTC
 template: "default.html"    # optional, default: default.html
 ```
 
@@ -86,8 +87,8 @@ Use these in `subject`, `header`, and `body` fields:
 
 | Placeholder | Value |
 |-------------|-------|
-| `{{DATE}}` | Current date (formatted by `date-format`) |
-| `{{TIME}}` | Current time (formatted by `time-format`) |
+| `{{DATE}}` | Current date (formatted by `date-format`, in the `timezone` time zone) |
+| `{{TIME}}` | Current time (formatted by `time-format`, in the `timezone` time zone) |
 | `{{CUSTOM}}` | Value of the `custom` URL query parameter |
 
 Any query parameter beyond `n` and `p` is accessible as `{{PARAMETER_NAME}}` (uppercased).

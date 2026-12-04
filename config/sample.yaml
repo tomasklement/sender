@@ -11,6 +11,8 @@ recipients:
     email: "john@doe.com"
 time-format: "H:i:s" # optional
 date-format: "Y-m-d" # optional
+# Time zone of {{TIME}} and {{DATE}}, see https://www.php.net/timezones
+timezone: "UTC" # optional
 # In subject and body you can use and HTML tags and placeholders:
 # {{TIME}} - current date and time
 # {{DATE}} - current date

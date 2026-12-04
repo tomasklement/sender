@@ -14,17 +14,19 @@ class DateTimeBuilderTest extends TestCase
     {
         $dateFormat = 'Y-m-d';
         $timeFormat = 'H:i:s';
+        $timeZone = 'Europe/Prague';
         $notificationConfig = $this->createStub(DateTimeFormatInterface::class);
         $notificationConfig->method('getDateFormat')->willReturn($dateFormat);
         $notificationConfig->method('getTimeFormat')->willReturn($timeFormat);
+        $notificationConfig->method('getTimeZone')->willReturn($timeZone);
 
         $formattedDate = '2024-06-01';
         $formattedTime = '12:34:56';
         $dateTimeMock = $this->createStub(DateTime::class);
         $dateTimeMock->method('date')
             ->willReturnMap([
-                [$dateFormat, $formattedDate],
-                [$timeFormat, $formattedTime],
+                [$dateFormat, $timeZone, $formattedDate],
+                [$timeFormat, $timeZone, $formattedTime],
             ]);
 
         $builder = new DateTimeBuilder($dateTimeMock);

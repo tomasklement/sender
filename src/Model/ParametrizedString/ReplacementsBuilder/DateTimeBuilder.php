@@ -16,9 +16,11 @@ class DateTimeBuilder implements BuilderInterface
 
     public function build(DateTimeFormatInterface $notificationConfig): Replacements
     {
+        $timeZone = $notificationConfig->getTimeZone();
+
         return Replacements::create([
-            Replacement::create('date', $this->dateTime->date($notificationConfig->getDateFormat())),
-            Replacement::create('time', $this->dateTime->date($notificationConfig->getTimeFormat())),
+            Replacement::create('date', $this->dateTime->date($notificationConfig->getDateFormat(), $timeZone)),
+            Replacement::create('time', $this->dateTime->date($notificationConfig->getTimeFormat(), $timeZone)),
         ]);
     }
 }

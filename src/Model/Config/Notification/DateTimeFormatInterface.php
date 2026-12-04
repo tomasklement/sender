@@ -6,4 +6,5 @@ interface DateTimeFormatInterface
 {
     public function getDateFormat(): string;
     public function getTimeFormat(): string;
+    public function getTimeZone(): string;
 }

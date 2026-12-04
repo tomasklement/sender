@@ -2,6 +2,7 @@
 
 namespace App\Model\Config;
 
+use DateTimeZone;
 use Respect\Validation\Validator as v;
 use App\Model\Contact;
 use App\Model\Config\Notification\DateTimeFormatInterface;
@@ -19,6 +20,7 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
     private readonly string $body;
     private readonly string $timeFormat;
     private readonly string $dateFormat;
+    private readonly string $timeZone;
     private readonly string $template;
 
     /** @param array<mixed> $config */
@@ -28,6 +30,7 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
             [
                 'time-format' => 'H:i:s',
                 'date-format' => 'Y-m-d',
+                'timezone' => 'UTC',
                 'template' => 'default.html',
             ],
             $config
@@ -50,6 +53,7 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
         $this->body = $config['body'];
         $this->timeFormat = $config['time-format'];
         $this->dateFormat = $config['date-format'];
+        $this->timeZone = $config['timezone'];
         $this->template = $config['template'];
     }
 
@@ -94,6 +98,11 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
         return $this->timeFormat;
     }
 
+    public function getTimeZone(): string
+    {
+        return $this->timeZone;
+    }
+
     public function getSubject(): string
     {
         return $this->subject;
@@ -110,6 +119,7 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
      *   subject: string,
      *   time-format: string,
      *   date-format: string,
+     *   timezone: string,
      *   template: string
      * } $config
      */
@@ -129,6 +139,7 @@ class Notification implements DateTimeFormatInterface, MessageConfigInterface, S
             ->key('subject', v::stringType()->notEmpty())
             ->key('time-format', v::stringType()->notEmpty(), false)
             ->key('date-format', v::stringType()->notEmpty(), false)
+            ->key('timezone', v::in(DateTimeZone::listIdentifiers(), true), false)
             ->key('template', v::stringType()->notEmpty(), false)
             ->assert($config);
     }
