@@ -1,7 +1,9 @@
 services:
   app:
-    # Uses the Dockerfile in the current directory to build the image
-    build: .
+    # Uses the dev stage of the Dockerfile in the current directory
+    build:
+      context: .
+      target: dev
 
     # Name of the Docker image to be created
     image: sender

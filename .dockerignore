@@ -1,8 +1,24 @@
+# VCS and local tooling
 .git
+.gitignore
+.github
+.DS_Store
+.phpunit.result.cache
+
+# Installed inside the image
 vendor
+
+# Local secrets and configuration, mounted at runtime
 config/*
 !config/sample.yaml
 plugin/*
 !plugin/AuthSample.php
-.phpunit.result.cache
-.DS_Store
+
+# Not needed at runtime
+tests
+phpunit.xml
+Dockerfile
+.dockerignore
+compose.yaml
+README.md
+CLAUDE.md
