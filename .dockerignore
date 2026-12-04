@@ -21,5 +21,6 @@ phpcs.xml.dist
 Dockerfile
 .dockerignore
 compose.yaml
+compose.prod.yaml
 README.md
 CLAUDE.md

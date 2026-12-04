@@ -36,9 +36,9 @@ class DirReader implements DirReaderInterface
         }
     }
 
-    private function isValidConfigFile(string $fileName): bool
+    private function isValidConfigFile(string $filePath): bool
     {
-        return $fileName !== $this->appConfig->getSampleConfigFilename() &&
-            in_array(pathinfo($fileName, PATHINFO_EXTENSION), ['yaml', 'yml']);
+        return basename($filePath) !== $this->appConfig->getSampleConfigFilename() &&
+            in_array(pathinfo($filePath, PATHINFO_EXTENSION), ['yaml', 'yml'], true);
     }
 }

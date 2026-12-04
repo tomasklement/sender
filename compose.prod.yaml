@@ -1,0 +1,23 @@
+# Production deployment: copy this file to the server together with
+#   ./config/          notification YAML files
+#   ./plugin/Auth.php  authentication plugin with your token
+#   ./msmtprc          SMTP configuration for msmtp
+# and start it with: docker compose -f compose.prod.yaml up -d
+services:
+  app:
+    image: ghcr.io/tomasklement/sender:latest
+
+    container_name: sender
+
+    # Reachable only from the server itself; a reverse proxy (e.g. Caddy) adds HTTPS in front of it
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    # Mounted read-only; the files must be readable by the container user www-data (UID 33)
+    volumes:
+      - ./config:/var/www/html/config:ro
+      - ./plugin/Auth.php:/var/www/html/plugin/Auth.php:ro
+      - ./msmtprc:/etc/msmtprc:ro
+
+    # Starts again after a crash or a server reboot
+    restart: unless-stopped

@@ -23,19 +23,4 @@ class AppConfig
     {
         return 'sample.yaml';
     }
-
-    public function getDefaultTemplateName(): string
-    {
-        return 'default.html';
-    }
-
-    public function getDefaultTimeFormat(): string
-    {
-        return 'H:i:s';
-    }
-
-    public function getDefaultDateFormat(): string
-    {
-        return 'Y-m-d';
-    }
 }

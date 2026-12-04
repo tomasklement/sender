@@ -148,6 +148,30 @@ docker build -t sender:prod .
 
 For development, `compose.yaml` builds the `dev` stage (`target: dev`) and mounts the source from the host.
 
+### Deployment
+
+Every push to `main` publishes the image as `ghcr.io/tomasklement/sender:latest` (see `.github/workflows/docker.yml`).
+
+On the server, put `compose.prod.yaml` next to your `config/`, `plugin/Auth.php` and `msmtprc`, then start the container:
+
+```bash
+docker compose -f compose.prod.yaml up -d
+```
+
+To update to a newer image:
+
+```bash
+docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
+```
+
+The container listens only on `127.0.0.1:8080` and speaks plain HTTP. Put a reverse proxy with HTTPS in front of it, so the token is never sent unencrypted. With [Caddy](https://caddyserver.com/) running on the server, this is enough (the certificate is obtained automatically):
+
+```
+sender.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
 ## Requirements
 
 - Docker

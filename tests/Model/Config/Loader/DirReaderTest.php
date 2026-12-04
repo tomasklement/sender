@@ -40,6 +40,28 @@ class DirReaderTest extends TestCase
         $this->assertEquals($appConfig->getConfigDir() . 'config2.yml', $filePaths[1]);
     }
 
+    public function testGetConfigFilePathsSkipsSampleConfig(): void
+    {
+        $appConfig = new AppConfig();
+        $configDir = $appConfig->getConfigDir();
+
+        $fileSystemStub = $this->createStub(FileSystem::class);
+        $fileSystemStub->method('directoryExistsAndIsReadable')->willReturn(true);
+        $fileSystemStub->method('listReadableFiles')->willReturn([
+            $configDir . $appConfig->getSampleConfigFilename(),
+            $configDir . 'config1.yaml',
+            // Only the exact sample file name is skipped
+            $configDir . 'my_' . $appConfig->getSampleConfigFilename(),
+        ]);
+
+        $filePaths = iterator_to_array((new DirReader($fileSystemStub, $appConfig))->getConfigFilePaths(), false);
+
+        $this->assertSame(
+            [$configDir . 'config1.yaml', $configDir . 'my_' . $appConfig->getSampleConfigFilename()],
+            $filePaths
+        );
+    }
+
     public function testGetConfigFilePathsDirectoryNotExistsFail(): void
     {
         $fileSystemMock = $this->createMock(FileSystem::class);
