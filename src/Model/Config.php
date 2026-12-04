@@ -2,9 +2,9 @@
 
 namespace App\Model;
 
+use App\Exception\InvalidCallException;
 use App\Model\Config\Notification as NotificationConfig;
 use App\Model\Config\Loader;
-use RuntimeException;
 
 /**
  * Represents the configuration for all notifications, loaded from a directory.
@@ -25,8 +25,9 @@ class Config
     {
         $config = $this->getNotificationConfigIfExists($name);
         if ($config === null) {
-            throw new RuntimeException(
-                "No notification matching \"$name\" found. Available notifications: " . (string) $this
+            throw new InvalidCallException(
+                "No notification matching \"$name\" found. Available notifications: " . (string) $this,
+                404
             );
         }
 

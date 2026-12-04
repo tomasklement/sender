@@ -4,16 +4,15 @@ A lightweight PHP application that sends preconfigured HTML emails triggered by 
 
 ## How it works
 
-Each notification is defined by a YAML config file. Calling the endpoint with the notification name and a password triggers the corresponding email to be sent.
+Each notification is defined by a YAML config file. Calling the endpoint with the notification name and an authorization token triggers the corresponding email to be sent.
 
-```
-GET http://localhost:8080/?n=motion_detected&p=your_password
+```bash
+curl -H 'Authorization: Bearer your_token' 'http://localhost:8080/?n=motion_detected'
 ```
 
 | Parameter | Description |
 |-----------|-------------|
 | `n` | Notification name (matches the `name` field in the YAML config) |
-| `p` | Password (validated by the auth plugin) |
 
 Any additional query parameters are available as `{{CUSTOM}}` placeholders in the email content.
 
@@ -29,19 +28,27 @@ The app is served on `http://localhost:8080`.
 
 ### 2. Create the auth plugin
 
-Copy the sample and edit it with your password logic:
+Copy the sample and edit it with your token logic:
 
 ```bash
 cp plugin/AuthSample.php plugin/Auth.php
 ```
 
-The plugin must return a callable that instantiates an `AuthenticatorInterface`:
+The plugin must return a callable that instantiates an `AuthenticatorInterface`. It receives the request headers:
 
 ```php
-return function (QueryString $queryString): AuthenticatorInterface {
-    return new Auth($queryString);
+return function (RequestHeaders $headers): AuthenticatorInterface {
+    return new Auth($headers);
 };
 ```
+
+The sample checks a token sent in the `Authorization` header (`(new BearerToken($headers))->getValue()`):
+
+```bash
+curl -H 'Authorization: Bearer sample_token' 'http://localhost:8080/?n=motion_detected'
+```
+
+Any other header is available via `$headers->getHeaderByName('X-Some-Header')`.
 
 ### 3. Create notification configs
 
@@ -69,8 +76,8 @@ template: "default.html"    # optional, default: default.html
 
 ### 4. Trigger a notification
 
-```
-GET http://localhost:8080/?n=motion_detected&p=your_password
+```bash
+curl -H 'Authorization: Bearer your_token' 'http://localhost:8080/?n=motion_detected'
 ```
 
 ## Placeholders
@@ -136,7 +143,7 @@ docker build -t sender:prod .
 - Apache listens on port **8080** and runs as `www-data`, not root.
 - `mail()` goes through `msmtp -t`; mount your SMTP configuration as `/etc/msmtprc`.
 - `config/` (notifications) and `plugin/Auth.php` are not part of the image; mount them from outside.
-- The access log is disabled because request URLs contain the password (`p=…`).
+- The access log goes to the container output (`docker logs`). It contains request URLs, but not the `Authorization` header with the token.
 
 For development, `compose.yaml` builds the `dev` stage (`target: dev`) and mounts the source from the host.
 

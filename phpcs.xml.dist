@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<ruleset name="Sender">
+    <description>PSR-12 coding style</description>
+
+    <file>src</file>
+    <file>tests</file>
+    <file>plugin/AuthSample.php</file>
+
+    <rule ref="PSR12"/>
+
+    <!-- A plugin is a single file that declares its class in the global namespace and returns its factory -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MissingNamespace">
+        <exclude-pattern>plugin/*</exclude-pattern>
+    </rule>
+    <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+        <exclude-pattern>plugin/*</exclude-pattern>
+    </rule>
+</ruleset>

@@ -6,6 +6,7 @@ use Pimple\Container;
 use App\Model\AppRunner;
 use App\Model\Config;
 use App\Model\QueryString;
+use App\Model\RequestHeaders;
 use App\Model\FileSystem;
 use App\Model\DateTime;
 use App\Model\Authentication;
@@ -50,7 +51,7 @@ class ServiceContainer extends Container
         $this['authentication'] = function (): Authentication {
             return new Authentication(
                 $this->getAppConfig(),
-                $this->getQueryString(),
+                $this->getRequestHeaders(),
             );
         };
 
@@ -96,6 +97,10 @@ class ServiceContainer extends Container
 
         $this['query_string'] = function (): QueryString {
             return new QueryString($_GET);
+        };
+
+        $this['request_headers'] = function (): RequestHeaders {
+            return new RequestHeaders(getallheaders());
         };
 
         $this['message_composer'] = function (): MessageComposer {
@@ -159,6 +164,12 @@ class ServiceContainer extends Container
     {
         assert($this['query_string'] instanceof QueryString);
         return $this['query_string'];
+    }
+
+    public function getRequestHeaders(): RequestHeaders
+    {
+        assert($this['request_headers'] instanceof RequestHeaders);
+        return $this['request_headers'];
     }
 
     public function getAuthentication(): Authentication

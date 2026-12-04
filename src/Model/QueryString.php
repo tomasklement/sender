@@ -26,11 +26,6 @@ class QueryString
         return $this->getParamByName(CoreUrlParam::NotificationName->value);
     }
 
-    public function getPassword(): string
-    {
-        return $this->getParamByName(CoreUrlParam::Password->value);
-    }
-
     /** @return array<string, string> */
     public function getAdditionalParams(): array
     {

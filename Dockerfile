@@ -53,11 +53,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && echo 'sendmail_path = "/usr/bin/msmtp -t"' > "$PHP_INI_DIR/conf.d/mail.ini"
 
-# Port 8080 (a non-root user cannot bind 80); no access log, URLs contain the password
-RUN a2disconf other-vhosts-access-log \
-    && sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
-    && sed -i -e 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' -e '/CustomLog/d' \
-       /etc/apache2/sites-available/000-default.conf
+# Port 8080 (a non-root user cannot bind 80)
+RUN sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
+    && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' /etc/apache2/sites-available/000-default.conf
 
 # Code is owned by root, so the app user can read it but not modify it
 COPY --from=vendor /app /var/www/html

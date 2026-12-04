@@ -2,7 +2,7 @@
 
 namespace App\Model;
 
-use App\Exception\InvalidCallException;
+use App\Exception\UnauthorizedException;
 use App\Interface\AuthenticatorInterface;
 use RuntimeException;
 
@@ -10,14 +10,14 @@ class Authentication
 {
     public function __construct(
         private readonly AppConfig $appConfig,
-        private readonly QueryString $queryString,
+        private readonly RequestHeaders $requestHeaders,
     ) {
     }
 
     public function authenticate(): void
     {
         if (!$this->getAuthPlugin()->authenticate()) {
-            throw new InvalidCallException('Forbidden', 403);
+            throw new UnauthorizedException('Invalid credentials');
         }
     }
 
@@ -36,7 +36,7 @@ class Authentication
             );
         }
 
-        $authPlugin = $instantiateAuthPlugin($this->queryString);
+        $authPlugin = $instantiateAuthPlugin($this->requestHeaders);
 
         if ($authPlugin instanceof AuthenticatorInterface === false) {
             throw new RuntimeException('Authentication plugin must implement Authenticator interface');

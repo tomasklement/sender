@@ -12,14 +12,12 @@ class QueryStringTest extends TestCase
     {
         $queryParameters = [
             'n' => 'notification_name',
-            'p' => 'some_password',
             'a' => 'some_value',
             'b' => 'another_value'
         ];
         $queryString = new QueryString($queryParameters);
 
         $this->assertEquals($queryParameters['n'], $queryString->getNotificationName());
-        $this->assertEquals($queryParameters['p'], $queryString->getPassword());
 
         $this->assertEquals($queryParameters['a'], $queryString->getParamByName('a'));
         $this->assertEquals($queryParameters['b'], $queryString->getParamByName('b'));
@@ -48,15 +46,5 @@ class QueryStringTest extends TestCase
         $this->expectExceptionMessage('Missing required URL parameter: "n"');
 
         $queryString->getNotificationName();
-    }
-
-    public function testGetPasswordFail(): void
-    {
-        $queryString = new QueryString([]);
-
-        $this->expectException(InvalidCallException::class);
-        $this->expectExceptionMessage('Missing required URL parameter: "p"');
-
-        $queryString->getPassword();
     }
 }

@@ -23,8 +23,8 @@
     },
     "scripts": {
         "test": "phpunit --colors=always",
-        "cs": "phpcs --standard=PSR12 src/ tests/",
-        "cbf": "phpcbf --standard=PSR12 src/ tests/",
-        "stan": "php -d memory_limit=1G vendor/bin/phpstan analyse src tests --level=max"
+        "cs": "phpcs",
+        "cbf": "phpcbf",
+        "stan": "php -d memory_limit=1G vendor/bin/phpstan analyse src tests plugin/AuthSample.php --level=max"
     }
 }

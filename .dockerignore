@@ -17,6 +17,7 @@ plugin/*
 # Not needed at runtime
 tests
 phpunit.xml
+phpcs.xml.dist
 Dockerfile
 .dockerignore
 compose.yaml

@@ -3,11 +3,11 @@
 namespace Tests\Model;
 
 use PHPUnit\Framework\TestCase;
+use App\Exception\InvalidCallException;
 use App\Model\Config;
 use App\Model\Config\Loader;
 use App\Model\Config\Notification as NotificationConfig;
 use App\Model\AppConfig;
-use RuntimeException;
 
 class ConfigTest extends TestCase
 {
@@ -25,7 +25,8 @@ class ConfigTest extends TestCase
         $config = new Config($this->createLoaderMock());
         $name = 'wrong_name';
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(InvalidCallException::class);
+        $this->expectExceptionCode(404);
         $this->expectExceptionMessage(
             'No notification matching "' . $name . '" found. Available notifications: ' .
             (string) $config

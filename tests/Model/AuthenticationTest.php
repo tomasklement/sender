@@ -5,106 +5,151 @@ namespace Tests\Model;
 use PHPUnit\Framework\TestCase;
 use App\Model\Authentication;
 use App\Model\AppConfig;
-use App\Model\QueryString;
-use App\Exception\InvalidCallException;
+use App\Model\RequestHeaders;
+use App\Exception\UnauthorizedException;
 use RuntimeException;
 
 class AuthenticationTest extends TestCase
 {
-    private QueryString $queryString;
+    /** @var string[] Plugin files created by the current test */
+    private array $pluginFiles = [];
 
-    protected function setUp(): void
+    protected function tearDown(): void
     {
-        $this->queryString = new QueryString([]);
+        foreach ($this->pluginFiles as $pluginFile) {
+            unlink($pluginFile);
+        }
+
+        $this->pluginFiles = [];
     }
 
     public function testAuthenticateThrowsWhenPluginFileNotFound(): void
     {
-        $appConfig = new class extends AppConfig {
-            public function getAuthPluginPath(): string
-            {
-                return '/tmp/nonexistent_auth_plugin.php';
-            }
-        };
+        $authentication = $this->createAuthentication(sys_get_temp_dir() . '/nonexistent_auth_plugin.php');
 
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Authentication plugin not found');
 
-        (new Authentication($appConfig, $this->queryString))->authenticate();
+        $authentication->authenticate();
     }
 
     public function testAuthenticateThrowsWhenPluginNotCallable(): void
     {
-        $path = sys_get_temp_dir() . '/auth_not_callable.php';
-        file_put_contents($path, "<?php return 'not a callable';");
-
-        $appConfig = new class extends AppConfig {
-            public function getAuthPluginPath(): string
-            {
-                return '/tmp/auth_not_callable.php';
-            }
-        };
+        $pluginPath = $this->createPluginFile(<<<'PHP'
+            <?php
+            return 'not a callable';
+            PHP);
 
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Authentication plugin must return a callable');
 
-        (new Authentication($appConfig, $this->queryString))->authenticate();
+        $this->createAuthentication($pluginPath)->authenticate();
     }
 
     public function testAuthenticateThrowsWhenPluginReturnsBadInstance(): void
     {
-        $path = sys_get_temp_dir() . '/auth_bad_instance.php';
-        file_put_contents($path, "<?php return fn(\$qs) => new \\stdClass();");
-
-        $appConfig = new class extends AppConfig {
-            public function getAuthPluginPath(): string
-            {
-                return '/tmp/auth_bad_instance.php';
-            }
-        };
+        $pluginPath = $this->createPluginFile(<<<'PHP'
+            <?php
+            return fn($headers) => new \stdClass();
+            PHP);
 
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Authentication plugin must implement Authenticator interface');
 
-        (new Authentication($appConfig, $this->queryString))->authenticate();
+        $this->createAuthentication($pluginPath)->authenticate();
     }
 
     public function testAuthenticateThrowsWhenAuthFails(): void
     {
-        $path = sys_get_temp_dir() . '/auth_fails.php';
-        file_put_contents($path, "<?php
-use App\Interface\AuthenticatorInterface;
-return fn(\$qs) => new class implements AuthenticatorInterface {
-    public function authenticate(): bool { return false; }
-};");
+        $pluginPath = $this->createPluginFile(<<<'PHP'
+            <?php
+            use App\Interface\AuthenticatorInterface;
 
-        $appConfig = new class extends AppConfig {
-            public function getAuthPluginPath(): string
-            {
-                return '/tmp/auth_fails.php';
-            }
-        };
+            return fn($headers) => new class implements AuthenticatorInterface {
+                public function authenticate(): bool
+                {
+                    return false;
+                }
+            };
+            PHP);
 
-        $this->expectException(InvalidCallException::class);
-        $this->expectExceptionCode(403);
+        $this->expectException(UnauthorizedException::class);
+        $this->expectExceptionCode(401);
 
-        (new Authentication($appConfig, $this->queryString))->authenticate();
+        $this->createAuthentication($pluginPath)->authenticate();
     }
 
     public function testAuthenticateSucceeds(): void
     {
-        $path = sys_get_temp_dir() . '/auth_succeeds.php';
-        file_put_contents($path, "<?php
-use App\Interface\AuthenticatorInterface;
-return fn(\$qs) => new class implements AuthenticatorInterface {
-    public function authenticate(): bool { return true; }
-};");
+        $pluginPath = $this->createPluginFile(<<<'PHP'
+            <?php
+            use App\Interface\AuthenticatorInterface;
 
-        $appConfig = new class extends AppConfig {
+            return fn($headers) => new class implements AuthenticatorInterface {
+                public function authenticate(): bool
+                {
+                    return true;
+                }
+            };
+            PHP);
+
+        $this->createAuthentication($pluginPath)->authenticate();
+        $this->addToAssertionCount(1);
+    }
+
+    public function testAuthenticatePassesRequestHeadersToPlugin(): void
+    {
+        $pluginPath = $this->createPluginFile(<<<'PHP'
+            <?php
+            use App\Interface\AuthenticatorInterface;
+            use App\Model\RequestHeaders;
+
+            return fn(RequestHeaders $headers) => new class ($headers) implements AuthenticatorInterface {
+                public function __construct(private RequestHeaders $headers)
+                {
+                }
+
+                public function authenticate(): bool
+                {
+                    return $this->headers->getHeaderByName('X-Token') === 'secret';
+                }
+            };
+            PHP);
+
+        $this->createAuthentication($pluginPath, ['X-Token' => 'secret'])->authenticate();
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    private function createAuthentication(string $pluginPath, array $headers = []): Authentication
+    {
+        $appConfig = new class ($pluginPath) extends AppConfig {
+            public function __construct(private readonly string $pluginPath)
+            {
+            }
+
             public function getAuthPluginPath(): string
             {
-                return '/tmp/auth_succeeds.php';
+                return $this->pluginPath;
             }
         };
 
-        (new Authentication($appConfig, $this->queryString))->authenticate();
-        $this->addToAssertionCount(1);
+        return new Authentication($appConfig, new RequestHeaders($headers));
+    }
+
+    /**
+     * Writes the plugin to a unique temporary file, which is removed after the test.
+     */
+    private function createPluginFile(string $content): string
+    {
+        $pluginPath = tempnam(sys_get_temp_dir(), 'auth_plugin_');
+        assert(is_string($pluginPath));
+
+        file_put_contents($pluginPath, $content);
+        $this->pluginFiles[] = $pluginPath;
+
+        return $pluginPath;
     }
 }
