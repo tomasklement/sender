@@ -125,6 +125,21 @@ composer cs    # check
 composer cbf   # fix
 ```
 
+## Production image
+
+The `prod` stage of the `Dockerfile` bakes the code and production-only dependencies into the image:
+
+```bash
+docker build --target prod -t sender:prod .
+```
+
+- Apache listens on port **8080**, so the container can run as a non-root user.
+- `mail()` goes through `msmtp -t`; mount your SMTP configuration as `/etc/msmtprc`.
+- `config/` (notifications) and `plugin/Auth.php` are not part of the image; mount them from outside.
+- The access log is disabled because request URLs contain the password (`p=…`).
+
+Without `--target` the default `dev` stage is built (used by `compose.yaml`).
+
 ## Requirements
 
 - Docker
