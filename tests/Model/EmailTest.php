@@ -39,15 +39,14 @@ class EmailTest extends TestCase
             "Content-Type: text/html; charset=UTF-8\r\n" .
             'From: ' . $this->mimeHeaderEncoder->encode($this->sender->name ?? '') .
                 " <{$this->sender->email}>\r\n" .
-            'To: ' . $this->mimeHeaderEncoder->encode($this->recipients[0]->name ?? '') .
-                " <{$this->recipients[0]->email}>\r\n" .
             "Content-Transfer-Encoding: 8bit";
 
         $senderMock = $this->createMock(SenderInterface::class);
         $senderMock->expects($this->once())
             ->method('send')
             ->with(
-                (string) $this->recipients[0],
+                $this->mimeHeaderEncoder->encode($this->recipients[0]->name ?? '') .
+                    " <{$this->recipients[0]->email}>",
                 $this->mimeHeaderEncoder->encode((string) $notification->subject),
                 (string) $notification->message,
                 $headers

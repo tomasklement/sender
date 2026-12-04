@@ -20,23 +20,21 @@ class Email
 
         foreach ($notification->recipients as $recipient) {
             $successCount += (int) $this->sender->send(
-                (string) $recipient,
+                $this->createContactString($recipient),
                 $this->mimeHeaderEncoder->encode((string) $notification->subject),
                 (string) $notification->message,
-                $this->createHeaders($notification, $recipient)
+                $this->createHeaders($notification)
             );
         }
 
         return SendResult::create($successCount, count($notification->recipients));
     }
 
-    private function createHeaders(Notification $notification, Contact $recipient): string
-    {
+    private function createHeaders(Notification $notification): string {
         $headers = [
             'MIME-Version: ' . MimeHeaderEncoder::MIME_VERSION,
             'Content-Type: text/html; charset=UTF-8',
             'From: ' . $this->createContactString($notification->sender),
-            'To: ' . $this->createContactString($recipient),
             'Content-Transfer-Encoding: 8bit'
         ];
 
