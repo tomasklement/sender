@@ -30,7 +30,8 @@ class Email
         return SendResult::create($successCount, count($notification->recipients));
     }
 
-    private function createHeaders(Notification $notification): string {
+    private function createHeaders(Notification $notification): string
+    {
         $headers = [
             'MIME-Version: ' . MimeHeaderEncoder::MIME_VERSION,
             'Content-Type: text/html; charset=UTF-8',

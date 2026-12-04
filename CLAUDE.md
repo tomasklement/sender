@@ -13,19 +13,5 @@
 - Run particular test: `composer test -- --filter=<name of the test>`
 
 ## PHP Coding Style
-- Opening braces go on the **same line** as the function/method/class declaration (K&R style), not on a new line.
-
-```php
-// Correct
-function foo(string $bar): void {
-    // ...
-}
-
-// Incorrect
-function foo(string $bar): void
-{
-    // ...
-}
-```
-
-This applies to functions, methods, classes, interfaces, traits, control structures, and closures.
+- Follow **PSR-12**; it is enforced by `composer cs` (fix automatically with `composer cbf`).
+- Run `composer cs` and `composer stan` after changing PHP code.
